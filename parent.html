@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parent App - School Bus Tracker</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        /* Parent App Styles */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .child-card {
+            background: var(--white);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 5px solid var(--primary);
+            position: relative;
+        }
+
+        .child-card:hover {
+            transform: translateX(5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .child-card.active {
+            border-left-color: #22c55e;
+            background: #f0fdf4;
+        }
+
+        .child-card .child-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .child-card .child-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .child-card .child-bus {
+            background: var(--primary);
+            color: white;
+            padding: 3px 12px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .child-card .child-route {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .child-card .child-status {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        .child-card .child-status .status-badge {
+            padding: 2px 10px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .child-card .child-status .status-badge.on-time {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .child-card .child-status .status-badge.delayed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .child-card .child-status .status-badge.arriving {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .child-card .child-status .status-badge.inactive {
+            background: #e5e7eb;
+            color: #6b7280;
+        }
+
+        .child-card .child-eta {
+            margin-top: 10px;
+            padding: 10px;
+            background: #eff6ff;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .child-card .child-eta .eta-time {
+            font-size: 1.5rem;
+        }
+
+        .child-card .bus-location {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+
+        .child-card .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .child-card .notification-badge.show {
+            display: flex;
+        }
+
+        .map-container {
+            height: 450px;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            background: #e5e7eb;
+        }
+
+        .map-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 12px 18px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            font-size: 0.9rem;
+            max-width: 250px;
+        }
+
+        .map-overlay .bus-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .map-overlay .bus-info .bus-icon {
+            font-size: 1.5rem;
+        }
+
+        .map-overlay .bus-info .bus-details {
+            line-height: 1.4;
+        }
+
+        .map-overlay .bus-info .bus-details .bus-id {
+            font-weight: 700;
+        }
+
+        .map-overlay .bus-info .bus-details .bus-eta {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .messaging-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .messaging-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .conversation-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .conversation-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .conversation-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .conversation-list::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .message-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            transition: background 0.2s;
+            border-left: 4px solid transparent;
+        }
+
+        .message-item:hover {
+            background: #f9fafb;
+        }
+
+        .message-item.unread {
+            background: #eff6ff;
+            border-left-color: var(--primary);
+        }
+
+        .message-item .msg-icon {
+            font-size: 1.2rem;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .message-item .msg-content {
+            flex: 1;
+        }
+
+        .message-item .msg-content .msg-text {
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .message-item .msg-content .msg-time {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 3px;
+        }
+
+        .message-item .msg-content .msg-sender {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .message-item .msg-actions {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+            margin-left: 10px;
+        }
+
+        .message-item .msg-actions .btn {
+            padding: 2px 8px;
+            font-size: 0.65rem;
+        }
+
+        .message-input-area {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message-input-area textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            resize: vertical;
+            min-height: 60px;
+            font-size: 0.95rem;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        .message-input-area textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .message-input-area .msg-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .message-input-area .msg-controls .btn {
+            font-size: 0.85rem;
+            padding: 8px 16px;
+        }
+
+        .message-input-area .quick-replies {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .message-input-area .quick-replies .btn {
+            font-size: 0.75rem;
+            padding: 4px 12px;
+        }
+
+        .msg-stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            padding: 10px;
+            background: #f9fafb;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .msg-stats span {
+            color: #6b7280;
+        }
+
+        .msg-stats strong {
+            color: var(--dark);
+        }
+
+        .notification-center {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .notification-center::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .notification-center::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .notification-center::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .notification-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+            border-left: 4px solid transparent;
+        }
+
+        .notification-item:hover {
+            background: #f9fafb;
+        }
+
+        .notification-item.unread {
+            background: #eff6ff;
+            border-left-color: var(--primary);
+        }
+
+        .notification-item .notif-icon {
+            font-size: 1.5rem;
+            margin-right: 12px;
+        }
+
+        .notification-item .notif-content {
+            flex: 1;
+        }
+
+        .notification-item .notif-content .notif-message {
+            font-size: 0.95rem;
+        }
+
+        .notification-item .notif-content .notif-time {
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+
+        .notification-item .notif-content .notif-bus {
+            font-size: 0.75rem;
+            background: var(--primary);
+            color: white;
+            padding: 1px 8px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-top: 3px;
+        }
+
+        .quick-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .quick-stat {
+            background: var(--white);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .quick-stat .number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+        }
+
+        .quick-stat .label {
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+
+        .emergency-alert {
+            background: #fee2e2;
+            border: 2px solid #ef4444;
+            border-radius: 12px;
+            padding: 15px 20px;
+            display: none;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            animation: pulseRed 2s infinite;
+        }
+
+        .emergency-alert.show {
+            display: flex;
+        }
+
+        @keyframes pulseRed {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .child-tabs {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .child-tab {
+            padding: 10px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            background: var(--white);
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+
+        .child-tab:hover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        .child-tab.active {
+            border-color: var(--primary);
+            background: #eff6ff;
+            color: var(--primary);
+        }
+
+        .child-tab .tab-badge {
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .child-tab .tab-badge.has-alert {
+            background: #ef4444;
+        }
+
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: #22c55e;
+            font-weight: 600;
+        }
+
+        .live-indicator .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .quick-reply {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-reply .btn {
+            font-size: 0.8rem;
+            padding: 6px 12px;
+        }
+
+        .no-children {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6b7280;
+        }
+
+        .no-children .icon {
+            font-size: 4rem;
+            display: block;
+            margin-bottom: 15px;
+        }
+
+        .no-children h3 {
+            color: var(--dark);
+            margin-bottom: 10px;
+        }
+
+        .student-grade {
+            background: #e5e7eb;
+            padding: 2px 10px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            color: #6b7280;
+        }
+
+        .notification-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .notification-actions .btn {
+            font-size: 0.85rem;
+            padding: 6px 15px;
+        }
+
+        /* Toast Notification */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .toast {
+            background: var(--white);
+            padding: 16px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideInRight 0.5s ease;
+            border-left: 5px solid var(--success);
+        }
+
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+        .toast.warning { border-left-color: var(--warning); }
+
+        .toast .toast-icon { font-size: 1.5rem; }
+        .toast .toast-content { flex: 1; }
+        .toast .toast-title { font-weight: 700; color: var(--dark); font-size: 0.95rem; }
+        .toast .toast-message { color: #6b7280; font-size: 0.85rem; }
+        .toast .toast-close { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #6b7280; transition: color 0.3s; }
+        .toast .toast-close:hover { color: var(--danger); }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideOutRight {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(100px); }
+        }
+
+        .toast.hiding { animation: slideOutRight 0.5s ease forwards; }
+
+        @media (max-width: 480px) {
+            .message-item {
+                flex-wrap: wrap;
+            }
+
+            .message-item .msg-actions {
+                margin-left: 0;
+                margin-top: 5px;
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .child-tabs {
+                flex-direction: column;
+            }
+
+            .map-container {
+                height: 300px;
+            }
+
+            .map-overlay {
+                max-width: 180px;
+                font-size: 0.8rem;
+                padding: 8px 12px;
+            }
+
+            .quick-stats {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .toast-container {
+                max-width: 90%;
+                right: 10px;
+                top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <span class="logo-icon">👨‍👩‍👧</span>
+                <h1>Parent <span>App</span></h1>
+            </div>
+            <div class="user-info">
+                <span class="status-dot online"></span>
+                <span id="parentName">Parent</span>
+                <button class="btn btn-danger" onclick="handleLogout()" style="padding:6px 15px;font-size:0.85rem;">
+                    🚪 Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Alert -->
+        <div id="alert" class="alert"></div>
+
+        <!-- Emergency Alert -->
+        <div class="emergency-alert" id="emergencyAlert">
+            <span class="emergency-icon">🚨</span>
+            <div class="emergency-content">
+                <div class="emergency-title" id="emergencyTitle">EMERGENCY ALERT</div>
+                <div class="emergency-message" id="emergencyMessage">Emergency reported on a bus</div>
+            </div>
+            <button class="btn btn-danger" onclick="dismissEmergency()">Dismiss</button>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="quick-stats" id="quickStats">
+            <div class="quick-stat">
+                <span class="number" id="totalChildren">0</span>
+                <span class="label">👧 My Children</span>
+            </div>
+            <div class="quick-stat">
+                <span class="number" id="activeBuses">0</span>
+                <span class="label">🚌 Active Buses</span>
+            </div>
+            <div class="quick-stat">
+                <span class="number" id="notifCount">0</span>
+                <span class="label">🔔 Notifications</span>
+            </div>
+            <div class="quick-stat" style="background:linear-gradient(135deg,#dcfce7,#bbf7d0);">
+                <span class="number" style="color:#166534;" id="onTimeRate">0%</span>
+                <span class="label">✅ On-Time Rate</span>
+            </div>
+        </div>
+
+        <!-- Child Selector -->
+        <div class="card">
+            <div class="card-title">👧 My Children</div>
+            <div class="child-tabs" id="childTabs">
+                <!-- Dynamically generated -->
+            </div>
+            <div id="noChildren" class="no-children" style="display:none;">
+                <span class="icon">👨‍👩‍👧</span>
+                <h3>No Children Added</h3>
+                <p>Your children haven't been assigned to any buses yet. Please contact your school administrator.</p>
+            </div>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div class="dashboard-grid">
+            <!-- Left Column - Map -->
+            <div>
+                <div class="card">
+                    <div class="card-title">
+                        📍 Live Tracking
+                        <span class="live-indicator" id="liveIndicator">
+                            <span class="dot"></span>
+                            Live
+                        </span>
+                    </div>
+                    <div class="map-container" id="mapContainer">
+                        <iframe
+                            id="liveMap"
+                            src="https://www.openstreetmap.org/export/embed.html?bbox=-0.09,51.5,-0.04,51.52&layer=mapnik&marker=51.51,-0.06"
+                            allowfullscreen>
+                        </iframe>
+                        <div class="map-overlay" id="mapOverlay" style="display:none;">
+                            <div class="bus-info">
+                                <span class="bus-icon">🚌</span>
+                                <div class="bus-details">
+                                    <div class="bus-id" id="mapBusId">Bus</div>
+                                    <div class="bus-eta" id="mapBusEta">ETA: --</div>
+                                    <div style="font-size:0.75rem;color:#6b7280;" id="mapBusStatus">--</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+                        <span style="color:#6b7280;font-size:0.85rem;" id="mapUpdateTime">Last update: —</span>
+                        <button class="btn btn-primary" onclick="refreshMap()" style="padding:5px 15px;font-size:0.85rem;">
+                            🔄 Refresh Location
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Child Cards -->
+                <div id="childCards">
+                    <!-- Dynamically generated -->
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div>
+                <!-- Messaging System -->
+                <div class="card">
+                    <div class="card-title">💬 Messaging</div>
+                    <div class="messaging-container">
+                        <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                <span style="font-weight:600;font-size:0.95rem;">📨 Messages</span>
+                                <div style="display:flex;gap:8px;">
+                                    <button class="btn btn-primary" onclick="markAllMessagesRead()" style="padding:4px 12px;font-size:0.75rem;">✅ Read All</button>
+                                    <button class="btn btn-danger" onclick="clearAllMessages()" style="padding:4px 12px;font-size:0.75rem;">🗑️ Clear All</button>
+                                </div>
+                            </div>
+                            <div class="conversation-list" id="messageList">
+                                <p style="color:#6b7280;font-size:0.9rem;text-align:center;padding:20px;">No messages yet</p>
+                            </div>
+                            <div class="msg-stats">
+                                <span>📊 <strong id="totalMessages">0</strong> Total</span>
+                                <span>🔴 <strong id="unreadMessages">0</strong> Unread</span>
+                                <span>🚗 <strong id="driverMessages">0</strong> From Driver</span>
+                                <span>⏱️ Auto-deletes after 1 hour</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                <span style="font-weight:600;font-size:0.95rem;">✏️ Send Message</span>
+                            </div>
+                            <div class="message-input-area">
+                                <select id="sendToBus" style="width:100%;padding:8px;border:2px solid #e5e7eb;border-radius:8px;">
+                                    <option value="all">📢 Send to All Buses</option>
+                                </select>
+                                <textarea id="messageInput" placeholder="Type your message here..." rows="3"></textarea>
+                                <div class="msg-controls">
+                                    <button class="btn btn-primary" onclick="sendMessage()" style="flex:1;">📤 Send Message</button>
+                                </div>
+                                <div class="quick-replies">
+                                    <button class="btn btn-success" onclick="quickReply('✅ My child is safely on the bus')">✅ Safe</button>
+                                    <button class="btn btn-warning" onclick="quickReply('⚠️ My child is waiting at the stop')">⚠️ Waiting</button>
+                                    <button class="btn btn-info" onclick="quickReply('🔔 Please update the ETA')">🔔 ETA</button>
+                                    <button class="btn btn-danger" onclick="quickReply('🚨 Urgent: My child is not on the bus!')">🚨 Help</button>
+                                    <button class="btn btn-secondary" onclick="quickReply('📢 Thanks for the update, driver!')">📢 Thanks</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notification Center -->
+                <div class="card">
+                    <div class="card-title">
+                        🔔 Notification Center
+                        <span style="margin-left:auto;font-size:0.8rem;color:#6b7280;" id="notifTimestamp">—</span>
+                    </div>
+                    <div class="notification-actions">
+                        <button class="btn btn-primary" onclick="markAllRead()" style="padding:4px 12px;font-size:0.75rem;">✅ Mark All Read</button>
+                        <button class="btn btn-danger" onclick="clearNotifications()" style="padding:4px 12px;font-size:0.75rem;">🗑️ Clear All</button>
+                        <span style="color:#6b7280;font-size:0.75rem;align-self:center;">⏱️ Auto-deletes after 1 hour</span>
+                    </div>
+                    <div class="notification-center" id="notificationCenter">
+                        <p style="color:#6b7280;font-size:0.9rem;text-align:center;padding:20px;">No notifications yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { database, ref, onValue, set, push, update, get, auth, signOut, onAuthStateChanged } from './config.js';
+
+        let currentUser = null;
+        let currentUserData = null;
+        let myStudents = [];
+        let studentBuses = {};
+        let selectedStudent = null;
+        let allBuses = {};
+        let allStudents = {};
+        let notifications = [];
+        let allMessages = [];
+        let unreadCount = 0;
+        let emergencyActive = false;
+        let mapUpdateInterval = null;
+
+        const NOTIFICATION_EXPIRY = 3600000;
+
+        // Toast function
+        function showToast(title, message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: '✅', error: '❌', warning: '⚠️' };
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type] || '✅'}</span>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 500);
+            }, 3000);
+        }
+
+        // Check authentication
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                const userRef = ref(database, `users/${user.uid}`);
+                const snapshot = await get(userRef);
+                currentUserData = snapshot.val();
+                
+                if (currentUserData?.role !== 'parent') {
+                    showToast('Access Denied', 'Parent only access.', 'error');
+                    setTimeout(() => window.location.href = 'index.html', 2000);
+                    return;
+                }
+                
+                document.getElementById('parentName').textContent = `👋 ${currentUserData.name || 'Parent'}`;
+                
+                await loadMyStudents();
+                initializeParentApp();
+                
+                setInterval(autoExpireNotifications, 60000);
+                setInterval(autoExpireMessages, 60000);
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        // Load students for this parent
+        async function loadMyStudents() {
+            try {
+                const parentRef = ref(database, `parents/${currentUser.uid}`);
+                const parentSnapshot = await get(parentRef);
+                const parentData = parentSnapshot.val();
+                
+                if (!parentData || !parentData.students || parentData.students.length === 0) {
+                    myStudents = [];
+                    renderChildren();
+                    updateStats();
+                    return;
+                }
+                
+                const studentsRef = ref(database, 'students');
+                const studentsSnapshot = await get(studentsRef);
+                allStudents = studentsSnapshot.val() || {};
+                
+                myStudents = parentData.students
+                    .map(id => allStudents[id])
+                    .filter(s => s && s.active !== false);
+                
+                for (const student of myStudents) {
+                    if (student.busId) {
+                        const busRef = ref(database, `buses/${student.busId}`);
+                        const busSnapshot = await get(busRef);
+                        studentBuses[student.busId] = busSnapshot.val() || {};
+                    }
+                }
+                
+                renderChildren();
+                updateStats();
+                loadNotifications();
+                loadMessages();
+                startBusListeners();
+                
+            } catch (error) {
+                console.error('Error loading students:', error);
+                showToast('Error', 'Error loading student data', 'error');
+            }
+        }
+
+        // Initialize parent app
+        function initializeParentApp() {
+            populateBusSelect();
+            
+            const busRef = ref(database, 'buses');
+            onValue(busRef, (snapshot) => {
+                allBuses = snapshot.val() || {};
+                updateChildCards();
+                updateMap();
+                updateStats();
+                populateBusSelect();
+            });
+            
+            const studentsRef = ref(database, 'students');
+            onValue(studentsRef, (snapshot) => {
+                allStudents = snapshot.val() || {};
+                loadMyStudents();
+            });
+            
+            const notifRef = ref(database, 'notifications');
+            onValue(notifRef, () => {
+                loadNotifications();
+            });
+            
+            const msgRef = ref(database, 'messages');
+            onValue(msgRef, (snapshot) => {
+                const msgs = snapshot.val();
+                if (msgs) {
+                    loadMessages();
+                }
+            });
+            
+            mapUpdateInterval = setInterval(() => {
+                updateMap();
+            }, 10000);
+        }
+
+        // Messaging System
+        function loadMessages() {
+            const msgRef = ref(database, 'messages');
+            
+            get(msgRef).then((snapshot) => {
+                const data = snapshot.val();
+                if (!data) {
+                    document.getElementById('messageList').innerHTML = 
+                        '<p style="color:#6b7280;font-size:0.9rem;text-align:center;padding:20px;">No messages yet</p>';
+                    document.getElementById('totalMessages').textContent = '0';
+                    document.getElementById('unreadMessages').textContent = '0';
+                    document.getElementById('driverMessages').textContent = '0';
+                    return;
+                }
+                
+                const busIds = myStudents.map(s => s.busId).filter(id => id);
+                let allMsgs = [];
+                
+                Object.entries(data).forEach(([busId, msgs]) => {
+                    if (busIds.includes(busId) && typeof msgs === 'object') {
+                        Object.entries(msgs).forEach(([key, value]) => {
+                            if (!value.parentId || value.parentId === currentUser.uid || value.sender === 'driver') {
+                                allMsgs.push({
+                                    ...value,
+                                    busId: busId,
+                                    msgId: key,
+                                    isForParent: value.parentId === currentUser.uid || value.sender === 'driver'
+                                });
+                            }
+                        });
+                    }
+                });
+                
+                allMsgs.sort((a, b) => b.timestamp - a.timestamp);
+                allMessages = allMsgs;
+                
+                const total = allMsgs.length;
+                const unread = allMsgs.filter(m => !m.read && m.sender !== 'parent').length;
+                const fromDriver = allMsgs.filter(m => m.sender === 'driver').length;
+                
+                document.getElementById('totalMessages').textContent = total;
+                document.getElementById('unreadMessages').textContent = unread;
+                document.getElementById('driverMessages').textContent = fromDriver;
+                
+                if (allMsgs.length === 0) {
+                    document.getElementById('messageList').innerHTML = 
+                        '<p style="color:#6b7280;font-size:0.9rem;text-align:center;padding:20px;">No messages yet</p>';
+                    return;
+                }
+                
+                const displayMsgs = allMsgs.slice(0, 30);
+                document.getElementById('messageList').innerHTML = displayMsgs.map(msg => {
+                    const isUnread = !msg.read && msg.sender !== 'parent';
+                    const isFromDriver = msg.sender === 'driver';
+                    const senderName = msg.senderName || (isFromDriver ? 'Driver' : 'You');
+                    return `
+                        <div class="message-item ${isUnread ? 'unread' : ''}" id="msg_${msg.msgId}">
+                            <span class="msg-icon">${isFromDriver ? '🚗' : '👤'}</span>
+                            <div class="msg-content">
+                                <div class="msg-text">${msg.message}</div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+                                    <span class="msg-sender">${senderName}</span>
+                                    <span class="msg-time">${new Date(msg.timestamp).toLocaleString()}</span>
+                                    ${isFromDriver ? `<span style="font-size:0.7rem;background:#dbeafe;padding:1px 6px;border-radius:4px;">Driver</span>` : ''}
+                                    ${msg.status === 'emergency' ? '<span style="color:#ef4444;font-weight:700;">🚨</span>' : ''}
+                                </div>
+                            </div>
+                            <div class="msg-actions">
+                                ${isUnread ? `<button class="btn btn-primary" onclick="markMessageRead('${msg.msgId}', '${msg.busId}')" style="padding:2px 8px;font-size:0.65rem;">Read</button>` : ''}
+                                <button class="btn btn-danger" onclick="deleteMessage('${msg.msgId}', '${msg.busId}')" style="padding:2px 8px;font-size:0.65rem;">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            });
+        }
+
+        window.sendMessage = function() {
+            const message = document.getElementById('messageInput').value.trim();
+            const target = document.getElementById('sendToBus').value;
+            
+            if (!message) {
+                showToast('Warning', 'Please enter a message', 'warning');
+                return;
+            }
+            
+            let busIds = [];
+            if (target === 'all') {
+                busIds = myStudents.map(s => s.busId).filter(id => id);
+            } else {
+                busIds = [target];
+            }
+            
+            if (busIds.length === 0) {
+                showToast('Warning', 'No buses to send to', 'warning');
+                return;
+            }
+            
+            const msgData = {
+                message: message,
+                timestamp: Date.now(),
+                sender: 'parent',
+                senderName: currentUserData.name || 'Parent',
+                parentId: currentUser.uid,
+                read: false,
+                status: 'normal'
+            };
+            
+            busIds.forEach(busId => {
+                const msgRef = ref(database, `messages/${busId}`);
+                push(msgRef, msgData);
+            });
+            
+            document.getElementById('messageInput').value = '';
+            showToast('✅ Message Sent', 'Message sent to driver(s)!', 'success');
+            loadMessages();
+        };
+
+        window.quickReply = function(message) {
+            document.getElementById('messageInput').value = message;
+            window.sendMessage();
+        };
+
+        window.markMessageRead = function(msgId, busId) {
+            update(ref(database, `messages/${busId}/${msgId}`), { read: true });
+            loadMessages();
+        };
+
+        window.markAllMessagesRead = function() {
+            const unreadMsgs = allMessages.filter(m => !m.read && m.sender !== 'parent');
+            unreadMsgs.forEach(msg => {
+                update(ref(database, `messages/${msg.busId}/${msg.msgId}`), { read: true });
+            });
+            showToast('✅ All Read', 'All messages marked as read!', 'success');
+            setTimeout(() => loadMessages(), 500);
+        };
+
+        window.deleteMessage = async function(msgId, busId) {
+            if (!confirm('Delete this message?')) return;
+            await remove(ref(database, `messages/${busId}/${msgId}`));
+            showToast('✅ Deleted', 'Message deleted successfully!', 'success');
+            loadMessages();
+        };
+
+        window.clearAllMessages = async function() {
+            if (!confirm('⚠️ Delete all messages? This cannot be undone.')) return;
+            
+            const busIds = myStudents.map(s => s.busId).filter(id => id);
+            const updates = {};
+            busIds.forEach(busId => {
+                updates[`messages/${busId}`] = null;
+            });
+            
+            await update(ref(database), updates);
+            showToast('✅ Cleared', 'All messages cleared!', 'success');
+            loadMessages();
+        };
+
+        function autoExpireMessages() {
+            const cutoffTime = Date.now() - NOTIFICATION_EXPIRY;
+            const msgRef = ref(database, 'messages');
+            
+            get(msgRef).then((snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+                
+                const updates = {};
+                Object.entries(data).forEach(([busId, msgs]) => {
+                    if (typeof msgs === 'object') {
+                        Object.entries(msgs).forEach(([key, value]) => {
+                            if (value.timestamp && value.timestamp < cutoffTime) {
+                                updates[`${busId}/${key}`] = null;
+                            }
+                        });
+                    }
+                });
+                
+                if (Object.keys(updates).length > 0) {
+                    update(msgRef, updates);
+                }
+            });
+        }
+
+        // Render functions
+        function renderChildren() {
+            const tabsContainer = document.getElementById('childTabs');
+            const cardsContainer = document.getElementById('childCards');
+            const noChildren = document.getElementById('noChildren');
+            
+            if (!myStudents || myStudents.length === 0) {
+                noChildren.style.display = 'block';
+                tabsContainer.innerHTML = '';
+                cardsContainer.innerHTML = '';
+                return;
+            }
+            
+            noChildren.style.display = 'none';
+            
+            tabsContainer.innerHTML = myStudents.map((student, index) => `
+                <button class="child-tab ${index === 0 ? 'active' : ''}" onclick="selectStudent('${student.id}')">
+                    👧 ${student.name}
+                    <span class="tab-badge" id="tabBadge_${student.id}">0</span>
+                </button>
+            `).join('');
+            
+            cardsContainer.innerHTML = myStudents.map(student => {
+                const bus = studentBuses[student.busId] || {};
+                return `
+                    <div class="child-card" id="card_${student.id}" onclick="selectStudent('${student.id}')">
+                        <div class="child-header">
+                            <span class="child-name">${student.name}</span>
+                            <span class="child-bus">🚌 ${student.busId || 'Not Assigned'}</span>
+                        </div>
+                        <div class="child-route">
+                            📍 ${bus.route || 'No Route'} 
+                            <span class="student-grade">${student.grade || 'N/A'}</span>
+                        </div>
+                        <div class="child-status">
+                            <span class="status-badge ${getBusStatus(student.busId)}" id="status_${student.id}">
+                                ${getStatusText(student.busId)}
+                            </span>
+                            <span id="students_${student.id}">👨‍🎓 ${bus.students || 0} students on bus</span>
+                        </div>
+                        <div class="child-eta" id="eta_${student.id}">
+                            ⏱️ ETA: <span class="eta-time" id="etaTime_${student.id}">${bus.eta || 'N/A'}</span>
+                        </div>
+                        <div class="bus-location" id="location_${student.id}">
+                            📍 ${bus.latitude ? 
+                                `Lat: ${bus.latitude.toFixed(6)}, Lng: ${bus.longitude.toFixed(6)}` : 
+                                'Waiting for location...'}
+                        </div>
+                        <div class="notification-badge" id="notifBadge_${student.id}">0</div>
+                    </div>
+                `;
+            }).join('');
+            
+            if (myStudents.length > 0) {
+                selectStudent(myStudents[0].id);
+            }
+        }
+
+        window.selectStudent = function(studentId) {
+            selectedStudent = myStudents.find(s => s.id === studentId);
+            if (!selectedStudent) return;
+            
+            document.querySelectorAll('.child-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.textContent.includes(selectedStudent.name));
+            });
+            
+            document.querySelectorAll('.child-card').forEach(card => {
+                card.classList.toggle('active', card.id === `card_${studentId}`);
+            });
+            
+            updateMap(selectedStudent.busId);
+            
+            const overlay = document.getElementById('mapOverlay');
+            const bus = studentBuses[selectedStudent.busId];
+            if (bus && selectedStudent.busId) {
+                overlay.style.display = 'block';
+                document.getElementById('mapBusId').textContent = `Bus ${selectedStudent.busId} - ${bus.route || 'Unknown Route'}`;
+                document.getElementById('mapBusEta').textContent = `ETA: ${bus.eta || 'N/A'}`;
+                document.getElementById('mapBusStatus').textContent = getStatusText(selectedStudent.busId);
+            } else {
+                overlay.style.display = 'none';
+            }
+        };
+
+        function updateMap(busId = null) {
+            const busToTrack = busId || (selectedStudent ? selectedStudent.busId : null);
+            const mapFrame = document.getElementById('liveMap');
+            const timeSpan = document.getElementById('mapUpdateTime');
+            const overlay = document.getElementById('mapOverlay');
+            
+            if (busToTrack && studentBuses[busToTrack]) {
+                const bus = studentBuses[busToTrack];
+                if (bus.latitude && bus.longitude) {
+                    const lat = bus.latitude;
+                    const lng = bus.longitude;
+                    mapFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng-0.005},${lat-0.005},${lng+0.005},${lat+0.005}&layer=mapnik&marker=${lat},${lng}`;
+                    timeSpan.textContent = `Last update: ${new Date().toLocaleTimeString()}`;
+                    
+                    overlay.style.display = 'block';
+                    document.getElementById('mapBusId').textContent = `Bus ${busToTrack} - ${bus.route || 'Unknown Route'}`;
+                    document.getElementById('mapBusEta').textContent = `ETA: ${bus.eta || 'N/A'}`;
+                    document.getElementById('mapBusStatus').textContent = getStatusText(busToTrack);
+                    return;
+                }
+            }
+            
+            mapFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=-0.09,51.5,-0.04,51.52&layer=mapnik&marker=51.51,-0.06`;
+            timeSpan.textContent = 'Select a child to track';
+            overlay.style.display = 'none';
+        }
+
+        window.refreshMap = function() {
+            updateMap();
+            showToast('📍 Map Refreshed', 'Map updated successfully!', 'success');
+        };
+
+        function getBusStatus(busId) {
+            const bus = studentBuses[busId];
+            if (!bus) return 'inactive';
+            return bus.status || 'inactive';
+        }
+
+        function getStatusText(busId) {
+            const status = getBusStatus(busId);
+            const statusMap = {
+                'on-time': '✅ On Time',
+                'delayed': '⚠️ Delayed',
+                'arriving': '🔔 Arriving Soon',
+                'inactive': '⏸️ Inactive'
+            };
+            return statusMap[status] || '⏸️ Inactive';
+        }
+
+        function updateChildCards() {
+            myStudents.forEach(student => {
+                const bus = allBuses[student.busId];
+                if (bus) {
+                    studentBuses[student.busId] = bus;
+                    
+                    const statusEl = document.getElementById(`status_${student.id}`);
+                    if (statusEl) {
+                        statusEl.className = `status-badge ${bus.status || 'inactive'}`;
+                        statusEl.textContent = getStatusText(student.busId);
+                    }
+                    
+                    const etaEl = document.getElementById(`etaTime_${student.id}`);
+                    if (etaEl) {
+                        etaEl.textContent = bus.eta || 'N/A';
+                    }
+                    
+                    const locationEl = document.getElementById(`location_${student.id}`);
+                    if (locationEl && bus.latitude && bus.longitude) {
+                        locationEl.textContent = `📍 Lat: ${bus.latitude.toFixed(6)}, Lng: ${bus.longitude.toFixed(6)}`;
+                    }
+                    
+                    const studentsEl = document.getElementById(`students_${student.id}`);
+                    if (studentsEl) {
+                        studentsEl.textContent = `👨‍🎓 ${bus.students || 0} students on bus`;
+                    }
+                }
+            });
+            
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('totalChildren').textContent = myStudents.length;
+            
+            const activeBuses = myStudents.filter(s => {
+                const bus = studentBuses[s.busId];
+                return bus && bus.tripActive;
+            });
+            document.getElementById('activeBuses').textContent = activeBuses.length;
+            
+            const onTime = myStudents.filter(s => {
+                const bus = studentBuses[s.busId];
+                return bus && bus.status === 'on-time';
+            });
+            const total = myStudents.filter(s => s.busId).length;
+            const rate = total > 0 ? Math.round((onTime.length / total) * 100) : 0;
+            document.getElementById('onTimeRate').textContent = rate + '%';
+        }
+
+        // Notifications
+        function loadNotifications() {
+            const notifRef = ref(database, 'notifications');
+            
+            get(notifRef).then((snapshot) => {
+                const data = snapshot.val();
+                if (!data) {
+                    document.getElementById('notificationCenter').innerHTML = 
+                        '<p style="color:#6b7280;font-size:0.9rem;text-align:center;padding:20px;">No notifications yet</p>';
+                    document.getElementById('notifCount').textContent = '0';
+                    return;
+                }
+                
+                const busIds = myStudents.map(s => s.busId).filter(id => id);
+                let allNotifs = [];
+                
+                Object.entries(data).forEach(([busId, notifs]) => {
+                    if (busIds.includes(busId) && typeof notifs === 'object') {
+                        Object.entries(notifs).forEach(([key, value]) => {
+                            allNotifs.push({ ...value, busId, notifId: key });
+                        });
+                    }
+                });
+                
+                allNotifs.sort((a, b) => b.timestamp - a.timestamp);
+                notifications = allNotifs;
+                
+                unreadCount = notifications.filter(n => !n.read).length;
+                document.getElementById('notifCount').textContent = unreadCount;
+                
+                myStudents.forEach(student => {
+                    const badge = document.getElementById(`notifBadge_${student.id}`);
+                    const childNotifs = notifications.filter(n => n.busId === student.busId && !n.read);
+                    if (badge) {
+                        if (childNotifs.length > 0) {
+                            badge.classList.add('show');
+                            badge.textContent = childNotifs.length;
+                        } else {
+                            badge.classList.remove('show');
+                        }
+                    }
+                    
+                    const tabBadge = document.getElementById(`tabBadge_${student.id}`);
+                    if (tabBadge) {
+                        tabBadge.textContent = childNotifs.length;
+                        tabBadge.className = `tab-badge ${childNotifs.length > 0 ? 'has-alert' : ''}`;
+                    }
+                });
+                
+                renderNotifications(allNotifs);
+                checkEmergency(allNotifs);
+                
+            }).catch(error => {
+                console.error('Error loading notifications:', error);
+            });
+        }
+
+        function renderNotifications(notifs) {
+            const container = document.getElementById('notificationCenter');
+            
+            if (notifs.length === 0) {
+                container.innerHTML = '<p style="color:#6b7280;font-size:0.9rem;text-align:center;padding:20px;">No notifications yet</p>';
+                return;
+            }
+            
+            const displayNotifs = notifs.slice(0, 20);
+            
+            container.innerHTML = displayNotifs.map(n => `
+                <div class="notification-item ${!n.read ? 'unread' : ''}" id="notif_${n.notifId}">
+                    <span class="notif-icon">${n.icon || '🔔'}</span>
+                    <div class="notif-content">
+                        <div class="notif-message">${n.message}</div>
+                        <div class="notif-time">${new Date(n.timestamp).toLocaleString()}</div>
+                        <span class="notif-bus">Bus ${n.busId}</span>
+                        ${n.status === 'emergency' ? '<span style="color:#ef4444;font-weight:700;margin-left:5px;">🚨</span>' : ''}
+                    </div>
+                    <div class="notif-actions">
+                        ${!n.read ? `<button class="btn btn-primary" onclick="markRead('${n.notifId}')" style="padding:2px 8px;font-size:0.7rem;">Read</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('notifTimestamp').textContent = `Updated: ${new Date().toLocaleTimeString()}`;
+        }
+
+        function checkEmergency(notifs) {
+            const emergency = notifs.find(n => n.status === 'emergency' && !n.dismissed);
+            
+            if (emergency) {
+                emergencyActive = true;
+                const alert = document.getElementById('emergencyAlert');
+                alert.classList.add('show');
+                document.getElementById('emergencyTitle').textContent = `🚨 EMERGENCY ALERT - Bus ${emergency.busId}`;
+                document.getElementById('emergencyMessage').textContent = emergency.message;
+            } else {
+                emergencyActive = false;
+                document.getElementById('emergencyAlert').classList.remove('show');
+            }
+        }
+
+        window.dismissEmergency = function() {
+            document.getElementById('emergencyAlert').classList.remove('show');
+            emergencyActive = false;
+        };
+
+        window.markRead = function(notifId) {
+            const notif = notifications.find(n => n.notifId === notifId);
+            if (notif) {
+                update(ref(database, `notifications/${notif.busId}/${notifId}`), { read: true });
+                loadNotifications();
+            }
+        };
+
+        window.markAllRead = function() {
+            const unreadNotifs = notifications.filter(n => !n.read);
+            unreadNotifs.forEach(n => {
+                update(ref(database, `notifications/${n.busId}/${n.notifId}`), { read: true });
+            });
+            showToast('✅ All Read', 'All notifications marked as read!', 'success');
+            setTimeout(() => loadNotifications(), 500);
+        };
+
+        window.clearNotifications = function() {
+            if (!confirm('⚠️ Clear all notifications?')) return;
+            
+            const busIds = myStudents.map(s => s.busId).filter(id => id);
+            const updates = {};
+            busIds.forEach(busId => {
+                updates[`notifications/${busId}`] = null;
+            });
+            
+            update(ref(database), updates).then(() => {
+                showToast('✅ Cleared', 'All notifications cleared!', 'success');
+                loadNotifications();
+            }).catch(error => {
+                showToast('Error', 'Error clearing notifications: ' + error.message, 'error');
+            });
+        };
+
+        function autoExpireNotifications() {
+            const cutoffTime = Date.now() - NOTIFICATION_EXPIRY;
+            const notifRef = ref(database, 'notifications');
+            
+            get(notifRef).then((snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+                
+                const updates = {};
+                Object.entries(data).forEach(([busId, notifs]) => {
+                    if (typeof notifs === 'object') {
+                        Object.entries(notifs).forEach(([key, value]) => {
+                            if (value.timestamp && value.timestamp < cutoffTime) {
+                                updates[`${busId}/${key}`] = null;
+                            }
+                        });
+                    }
+                });
+                
+                if (Object.keys(updates).length > 0) {
+                    update(notifRef, updates);
+                }
+            });
+        }
+
+        function startBusListeners() {
+            myStudents.forEach(student => {
+                if (student.busId) {
+                    const busRef = ref(database, `buses/${student.busId}`);
+                    onValue(busRef, (snapshot) => {
+                        const bus = snapshot.val();
+                        if (bus) {
+                            studentBuses[student.busId] = bus;
+                            updateChildCards();
+                            if (selectedStudent && selectedStudent.busId === student.busId) {
+                                updateMap(student.busId);
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        function populateBusSelect() {
+            const select = document.getElementById('sendToBus');
+            const busIds = myStudents.map(s => s.busId).filter(id => id);
+            
+            select.innerHTML = '<option value="all">📢 Send to All Buses</option>';
+            busIds.forEach(busId => {
+                const bus = allBuses[busId];
+                if (bus) {
+                    const option = document.createElement('option');
+                    option.value = busId;
+                    option.textContent = `🚌 ${busId} - ${bus.route || 'Unknown Route'}`;
+                    select.appendChild(option);
+                }
+            });
+        }
+
+        // Logout
+        window.handleLogout = async function() {
+            try {
+                if (mapUpdateInterval) {
+                    clearInterval(mapUpdateInterval);
+                }
+                await signOut(auth);
+                window.location.href = 'index.html';
+            } catch (error) {
+                showToast('Error', 'Error logging out: ' + error.message, 'error');
+            }
+        };
+
+        console.log('Parent App ready');
+    </script>
+</body>
+</html>

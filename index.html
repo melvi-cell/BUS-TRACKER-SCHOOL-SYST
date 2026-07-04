@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>School Bus Tracker</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .auth-container {
+            max-width: 420px;
+            width: 100%;
+            background: var(--white);
+            padding: 50px 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-container .logo-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .auth-container .logo-header .icon {
+            font-size: 3.5rem;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .auth-container .logo-header h2 {
+            color: var(--dark);
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .auth-container .logo-header p {
+            color: #6b7280;
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: var(--dark);
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            background: #f9fafb;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--white);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-group input.error {
+            border-color: var(--danger);
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 1rem;
+            margin-top: 10px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.3);
+        }
+
+        .auth-btn:active {
+            transform: translateY(0);
+        }
+
+        .auth-error {
+            color: var(--danger);
+            font-size: 0.9rem;
+            margin-top: 10px;
+            text-align: center;
+            display: none;
+            padding: 12px;
+            background: #fee2e2;
+            border-radius: 8px;
+            border: 1px solid #fca5a5;
+        }
+
+        .auth-error.show {
+            display: block;
+        }
+
+        .password-reset {
+            text-align: right;
+            margin-top: 8px;
+        }
+
+        .password-reset a {
+            color: var(--primary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .password-reset a:hover {
+            color: var(--secondary);
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .auth-container {
+                padding: 35px 25px;
+                margin: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .auth-container {
+                padding: 25px 20px;
+            }
+
+            .auth-container .logo-header h2 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container" id="loginForm">
+        <div class="logo-header">
+            <span class="icon">🚌</span>
+            <h2>Welcome Back</h2>
+            <p>Sign in to access your dashboard</p>
+        </div>
+
+        <div id="authError" class="auth-error"></div>
+
+        <div class="form-group">
+            <label>📧 Email Address</label>
+            <input type="email" id="loginEmail" placeholder="Enter your email" autocomplete="email" />
+        </div>
+
+        <div class="form-group">
+            <label>🔑 Password</label>
+            <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" />
+            <div class="password-reset">
+                <a onclick="resetPassword()">Forgot password?</a>
+            </div>
+        </div>
+
+        <button class="btn btn-primary auth-btn" onclick="handleLogin()">
+            Sign In →
+        </button>
+    </div>
+
+    <script type="module">
+        import { 
+            auth, 
+            signInWithEmailAndPassword, 
+            sendPasswordResetEmail,
+            onAuthStateChanged,
+            database,
+            ref,
+            get
+        } from './config.js';
+
+        // Check if user is already logged in
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                try {
+                    const userRef = ref(database, `users/${user.uid}`);
+                    const snapshot = await get(userRef);
+                    const userData = snapshot.val();
+                    
+                    if (userData) {
+                        const role = userData.role;
+                        if (role === 'admin') {
+                            window.location.href = 'admin.html';
+                        } else if (role === 'driver') {
+                            window.location.href = 'driver.html';
+                        } else if (role === 'parent') {
+                            window.location.href = 'parent.html';
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error checking user role:', error);
+                }
+            }
+        });
+
+        // Handle login
+        window.handleLogin = async function() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            const errorEl = document.getElementById('authError');
+            
+            if (!email || !password) {
+                errorEl.textContent = '⚠️ Please enter both email and password';
+                errorEl.classList.add('show');
+                return;
+            }
+
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                
+                const userRef = ref(database, `users/${user.uid}`);
+                const snapshot = await get(userRef);
+                const userData = snapshot.val();
+                
+                if (userData) {
+                    const role = userData.role;
+                    if (role === 'admin') {
+                        window.location.href = 'admin.html';
+                    } else if (role === 'driver') {
+                        window.location.href = 'driver.html';
+                    } else if (role === 'parent') {
+                        window.location.href = 'parent.html';
+                    } else {
+                        errorEl.textContent = '⚠️ Unknown role. Contact administrator.';
+                        errorEl.classList.add('show');
+                    }
+                } else {
+                    errorEl.textContent = '⚠️ User data not found. Contact administrator.';
+                    errorEl.classList.add('show');
+                }
+            } catch (error) {
+                errorEl.textContent = '❌ ' + error.message;
+                errorEl.classList.add('show');
+            }
+        };
+
+        // Reset password
+        window.resetPassword = async function() {
+            const email = document.getElementById('loginEmail').value.trim();
+            if (!email) {
+                alert('⚠️ Please enter your email address first');
+                return;
+            }
+            
+            try {
+                await sendPasswordResetEmail(auth, email);
+                alert('✅ Password reset email sent! Check your inbox.');
+            } catch (error) {
+                alert('❌ ' + error.message);
+            }
+        };
+
+        // Enter key support
+        document.getElementById('loginPassword').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                window.handleLogin();
+            }
+        });
+
+        document.getElementById('loginEmail').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('loginPassword').focus();
+            }
+        });
+
+        console.log('Auth system initialized');
+    </script>
+</body>
+</html>

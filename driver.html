@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Driver App - School Bus Tracker</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        .driver-profile {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .driver-avatar {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), #60a5fa);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+        }
+
+        .route-info {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .route-info .route-name {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--dark);
+        }
+
+        .route-info .route-detail {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-top: 3px;
+        }
+
+        .route-info .route-stats {
+            display: flex;
+            gap: 15px;
+            margin-top: 5px;
+            font-size: 0.85rem;
+        }
+
+        .route-info .route-stats span {
+            background: var(--light);
+            padding: 2px 10px;
+            border-radius: 50px;
+        }
+
+        .status-toggle {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .stop-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .stop-list li {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .stop-list li:hover {
+            background: #f9fafb;
+        }
+
+        .stop-list li.active {
+            background: #eff6ff;
+            border-left: 4px solid var(--primary);
+        }
+
+        .stop-list li .stop-status {
+            padding: 3px 10px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .stop-list li .stop-status.completed {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .stop-list li .stop-status.current {
+            background: #fef3c7;
+            color: #92400e;
+            animation: pulse 1.5s infinite;
+        }
+
+        .stop-list li .stop-status.pending {
+            background: #e5e7eb;
+            color: #6b7280;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .quick-actions .btn {
+            justify-content: center;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .status-indicator.active {
+            background: #dcfce7;
+            border: 2px solid #86efac;
+        }
+
+        .status-indicator.inactive {
+            background: #fee2e2;
+            border: 2px solid #fca5a5;
+        }
+
+        .status-indicator .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .status-indicator.active .dot {
+            background: #22c55e;
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-indicator.inactive .dot {
+            background: #ef4444;
+        }
+
+        .status-indicator .status-text {
+            font-weight: 600;
+        }
+
+        .trip-timer {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-align: center;
+            padding: 10px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-bar .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #60a5fa);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .location-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #dbeafe;
+            color: var(--primary);
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .messaging-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .messaging-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .conversation-list {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .conversation-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .conversation-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .conversation-list::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        .message-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            transition: background 0.2s;
+            border-left: 4px solid transparent;
+        }
+
+        .message-item:hover {
+            background: #f9fafb;
+        }
+
+        .message-item.unread {
+            background: #eff6ff;
+            border-left-color: var(--primary);
+        }
+
+        .message-item .msg-icon {
+            font-size: 1.2rem;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+
+        .message-item .msg-content {
+            flex: 1;
+        }
+
+        .message-item .msg-content .msg-text {
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .message-item .msg-content .msg-time {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 3px;
+        }
+
+        .message-item .msg-content .msg-sender {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .message-item .msg-actions {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+            margin-left: 10px;
+        }
+
+        .message-item .msg-actions .btn {
+            padding: 2px 8px;
+            font-size: 0.65rem;
+        }
+
+        .message-input-area {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message-input-area textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            resize: vertical;
+            min-height: 60px;
+            font-size: 0.95rem;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        .message-input-area textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .message-input-area .msg-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .message-input-area .msg-controls .btn {
+            font-size: 0.85rem;
+            padding: 8px 16px;
+        }
+
+        .message-input-area .quick-replies {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .message-input-area .quick-replies .btn {
+            font-size: 0.75rem;
+            padding: 4px 12px;
+        }
+
+        .msg-stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            padding: 10px;
+            background: #f9fafb;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .msg-stats span {
+            color: #6b7280;
+        }
+
+        .msg-stats strong {
+            color: var(--dark);
+        }
+
+        .notification-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .notification-actions .btn {
+            font-size: 0.85rem;
+            padding: 6px 15px;
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .toast {
+            background: var(--white);
+            padding: 16px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideInRight 0.5s ease;
+            border-left: 5px solid var(--success);
+        }
+
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+        .toast.warning { border-left-color: var(--warning); }
+
+        .toast .toast-icon { font-size: 1.5rem; }
+        .toast .toast-content { flex: 1; }
+        .toast .toast-title { font-weight: 700; color: var(--dark); font-size: 0.95rem; }
+        .toast .toast-message { color: #6b7280; font-size: 0.85rem; }
+        .toast .toast-close { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #6b7280; transition: color 0.3s; }
+        .toast .toast-close:hover { color: var(--danger); }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideOutRight {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(100px); }
+        }
+
+        .toast.hiding { animation: slideOutRight 0.5s ease forwards; }
+
+        @media (max-width: 480px) {
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .message-item {
+                flex-wrap: wrap;
+            }
+
+            .message-item .msg-actions {
+                margin-left: 0;
+                margin-top: 5px;
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .driver-profile {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .route-info .route-stats {
+                justify-content: center;
+            }
+
+            .status-toggle {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .toast-container {
+                max-width: 90%;
+                right: 10px;
+                top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <span class="logo-icon">🚗</span>
+                <h1>Driver <span>App</span></h1>
+            </div>
+            <div class="user-info">
+                <span class="status-dot online" id="driverStatusDot"></span>
+                <span id="driverName">Driver</span>
+                <button class="btn btn-danger" onclick="handleLogout()" style="padding:6px 15px;font-size:0.85rem;">
+                    🚪 Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Alert -->
+        <div id="alert" class="alert"></div>
+
+        <!-- Driver Profile -->
+        <div class="card">
+            <div class="driver-profile">
+                <div class="driver-avatar" id="driverAvatar">JD</div>
+                <div class="route-info">
+                    <div class="route-name" id="driverRoute">🚌 Loading...</div>
+                    <div class="route-detail" id="driverRouteDetail">📍 Loading route details...</div>
+                    <div class="route-stats">
+                        <span id="studentCount">👨‍🎓 0 Students</span>
+                        <span id="stopCount">🛑 0 Stops</span>
+                        <span id="tripStatus">⏸️ Not Started</span>
+                    </div>
+                </div>
+                <div class="status-toggle">
+                    <button class="btn btn-success" id="startTripBtn" onclick="startTrip()">▶️ Start Trip</button>
+                    <button class="btn btn-danger" id="endTripBtn" onclick="endTrip()" disabled>⏹ End Trip</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Indicator -->
+        <div class="status-indicator inactive" id="statusIndicator">
+            <span class="dot"></span>
+            <span class="status-text" id="statusText">Offline</span>
+            <span style="margin-left:auto;font-size:0.85rem;color:#6b7280;" id="statusTime">—</span>
+        </div>
+
+        <!-- Live Location -->
+        <div class="card">
+            <div class="card-title">📍 Current Location</div>
+            <div class="map-container" style="height:350px;">
+                <iframe
+                    id="driverMap"
+                    src="https://www.openstreetmap.org/export/embed.html?bbox=-0.09,51.5,-0.04,51.52&layer=mapnik&marker=51.51,-0.06"
+                    allowfullscreen>
+                </iframe>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:15px;flex-wrap:wrap;justify-content:space-between;">
+                <span>📍 <span id="currentLocation">Waiting for location...</span></span>
+                <span>🕒 <span id="locationTime">Last update: —</span></span>
+                <span>📡 <span id="gpsAccuracy">Accuracy: —</span></span>
+                <button class="btn btn-primary" onclick="getCurrentLocation()" style="padding:5px 15px;font-size:0.85rem;">
+                    📍 Get Location
+                </button>
+            </div>
+        </div>
+
+        <!-- Trip Timer -->
+        <div class="card" id="tripTimerCard" style="display:none;">
+            <div class="card-title">⏱️ Trip Timer</div>
+            <div class="trip-timer" id="tripTimer">00:00:00</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="tripProgress" style="width:0%;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:#6b7280;">
+                <span>Start: <span id="tripStartTime">—</span></span>
+                <span>Distance: <span id="tripDistance">0 km</span></span>
+            </div>
+        </div>
+
+        <!-- Route Stops -->
+        <div class="card">
+            <div class="card-title">🛑 Route Stops</div>
+            <ul class="stop-list" id="stopList">
+                <li style="text-align:center;color:#6b7280;padding:20px;">
+                    <span>No stops available. Start your trip to begin.</span>
+                </li>
+            </ul>
+            <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn btn-success" onclick="markStopComplete()" style="flex:1;">✅ Mark Current Stop Complete</button>
+                <button class="btn btn-primary" onclick="moveToNextStop()" style="flex:1;">▶️ Move to Next Stop</button>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-title">⚡ Quick Actions</div>
+            <div class="quick-actions">
+                <button class="btn btn-warning" onclick="sendAlert('delayed')">⚠️ Report Delay</button>
+                <button class="btn btn-success" onclick="sendAlert('arriving')">🔔 Arriving Soon</button>
+                <button class="btn btn-primary" onclick="sendAlert('on-time')">✅ On Time</button>
+                <button class="btn btn-danger" onclick="sendAlert('emergency')">🚨 Emergency</button>
+            </div>
+        </div>
+
+        <!-- Messaging System -->
+        <div class="card">
+            <div class="card-title">💬 Messaging</div>
+            <div class="messaging-container">
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <span style="font-weight:600;font-size:0.95rem;">📨 Messages</span>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn btn-primary" onclick="markAllMessagesRead()" style="padding:4px 12px;font-size:0.75rem;">✅ Read All</button>
+                            <button class="btn btn-danger" onclick="clearAllMessages()" style="padding:4px 12px;font-size:0.75rem;">🗑️ Clear All</button>
+                        </div>
+                    </div>
+                    <div class="conversation-list" id="messageList">
+                        <p style="color:#6b7280;font-size:0.9rem;text-align:center;padding:20px;">No messages yet</p>
+                    </div>
+                    <div class="msg-stats">
+                        <span>📊 <strong id="totalMessages">0</strong> Total</span>
+                        <span>🔴 <strong id="unreadMessages">0</strong> Unread</span>
+                        <span>💬 <strong id="parentMessages">0</strong> From Parents</span>
+                        <span>⏱️ Auto-deletes after 1 hour</span>
+                    </div>
+                </div>
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <span style="font-weight:600;font-size:0.95rem;">✏️ Send Message</span>
+                    </div>
+                    <div class="message-input-area">
+                        <select id="sendToParent" style="width:100%;padding:8px;border:2px solid #e5e7eb;border-radius:8px;">
+                            <option value="all">📢 Send to All Parents</option>
+                        </select>
+                        <textarea id="messageInput" placeholder="Type your message here..." rows="3"></textarea>
+                        <div class="msg-controls">
+                            <button class="btn btn-primary" onclick="sendMessage()" style="flex:1;">📤 Send Message</button>
+                        </div>
+                        <div class="quick-replies">
+                            <button class="btn btn-success" onclick="quickReply('✅ Bus is on time and moving smoothly')">✅ On Time</button>
+                            <button class="btn btn-warning" onclick="quickReply('⚠️ Slight delay due to traffic')">⚠️ Delayed</button>
+                            <button class="btn btn-info" onclick="quickReply('🔔 Arriving at stop in 5 minutes')">🔔 Arriving</button>
+                            <button class="btn btn-danger" onclick="quickReply('🚨 Emergency assistance needed')">🚨 Help</button>
+                            <button class="btn btn-secondary" onclick="quickReply('📢 All students are safe and accounted for')">📢 Safe</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bus Stats -->
+        <div class="grid">
+            <div class="card">
+                <div class="card-title">📊 Today's Stats</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+                    <div class="stat-card">
+                        <span class="stat-number" id="totalTrips">0</span>
+                        <span class="stat-label">Trips</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="totalStudents">0</span>
+                        <span class="stat-label">Students</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="onTimeCount">0</span>
+                        <span class="stat-label">On-Time</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📈 Current Status</div>
+                <div style="text-align:center;padding:15px;">
+                    <div style="font-size:3rem;margin-bottom:10px;" id="statusEmoji">🔴</div>
+                    <div style="font-weight:600;font-size:1.1rem;" id="statusTextDriver">Offline</div>
+                    <div style="color:#6b7280;font-size:0.9rem;" id="statusDetail">Not on a trip</div>
+                    <div style="margin-top:10px;">
+                        <span class="location-badge" id="currentStop">No active stop</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Notifications -->
+        <div class="card">
+            <div class="card-title">🔔 Recent Notifications</div>
+            <div class="notification-actions">
+                <button class="btn btn-danger" onclick="clearAllNotifications()">🗑️ Clear All Notifications</button>
+                <span style="color:#6b7280;font-size:0.8rem;align-self:center;">⏱️ Auto-deletes after 1 hour</span>
+            </div>
+            <div id="driverNotifications">
+                <p style="color:#6b7280;font-size:0.9rem;">No notifications</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { database, ref, onValue, set, push, update, get, auth, signOut, onAuthStateChanged } from './config.js';
+
+        let currentUser = null;
+        let currentUserData = null;
+        let assignedBusId = null;
+        let assignedBusData = null;
+        let tripActive = false;
+        let watchId = null;
+        let tripStartTime = null;
+        let tripTimerInterval = null;
+        let elapsedSeconds = 0;
+        let currentStopIndex = 0;
+        let stopList = [];
+        let completedStops = [];
+        let allMessages = [];
+        let allParents = [];
+        let currentPosition = null;
+
+        const NOTIFICATION_EXPIRY = 3600000;
+
+        // Toast function
+        function showToast(title, message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: '✅', error: '❌', warning: '⚠️' };
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type] || '✅'}</span>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 500);
+            }, 3000);
+        }
+
+        // Check authentication
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                const userRef = ref(database, `users/${user.uid}`);
+                const snapshot = await get(userRef);
+                currentUserData = snapshot.val();
+                
+                if (currentUserData?.role !== 'driver') {
+                    showToast('Access Denied', 'Driver only access.', 'error');
+                    setTimeout(() => window.location.href = 'index.html', 2000);
+                    return;
+                }
+                
+                assignedBusId = currentUserData.busId;
+                
+                if (!assignedBusId) {
+                    document.getElementById('driverRoute').textContent = '🚌 No Bus Assigned';
+                    document.getElementById('driverRouteDetail').textContent = '⚠️ Contact your administrator';
+                    document.getElementById('driverAvatar').textContent = '⚠️';
+                    showToast('No Bus Assigned', 'Please contact administrator.', 'warning');
+                    return;
+                }
+                
+                document.getElementById('driverName').textContent = `👋 ${currentUserData.name || 'Driver'}`;
+                document.getElementById('driverAvatar').textContent = (currentUserData.name || 'D').charAt(0).toUpperCase();
+                
+                await loadParents();
+                initializeDriver();
+                loadNotifications();
+                loadMessages();
+                
+                setInterval(autoExpireNotifications, 60000);
+                setInterval(autoExpireMessages, 60000);
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        // Load parents for messaging
+        async function loadParents() {
+            try {
+                const parentsRef = ref(database, 'parents');
+                const snapshot = await get(parentsRef);
+                const data = snapshot.val() || {};
+                allParents = [];
+                const studentsRef = ref(database, 'students');
+                const studentsSnapshot = await get(studentsRef);
+                const students = studentsSnapshot.val() || {};
+                
+                Object.values(students).forEach(student => {
+                    if (student.busId === assignedBusId && student.parentId) {
+                        const parent = data[student.parentId];
+                        if (parent && !allParents.find(p => p.uid === parent.uid)) {
+                            allParents.push({
+                                uid: parent.uid,
+                                name: parent.name,
+                                email: parent.email,
+                                studentName: student.name
+                            });
+                        }
+                    }
+                });
+                populateParentSelect();
+            } catch (error) {
+                console.error('Error loading parents:', error);
+            }
+        }
+
+        function populateParentSelect() {
+            const select = document.getElementById('sendToParent');
+            select.innerHTML = '<option value="all">📢 Send to All Parents</option>';
+            allParents.forEach(parent => {
+                const option = document.createElement('option');
+                option.value = parent.uid;
+                option.textContent = `👤 ${parent.name} (${parent.studentName || 'Child'})`;
+                select.appendChild(option);
+            });
+            if (allParents.length === 0) {
+                select.innerHTML = '<option value="all">📢 No parents assigned</option>';
+            }
+        }
+
+        // Initialize driver
+        function initializeDriver() {
+            const busRef = ref(database, `buses/${assignedBusId}`);
+            onValue(busRef, (snapshot) => {
+                const busData = snapshot.val();
+                if (busData) {
+                    assignedBusData = busData;
+                    updateDriverUI(busData);
+                    
+                    if (busData.tripActive) {
+                        tripActive = true;
+                        document.getElementById('startTripBtn').disabled = true;
+                        document.getElementById('endTripBtn').disabled = false;
+                        document.getElementById('statusEmoji').textContent = '🟢';
+                        document.getElementById('statusTextDriver').textContent = 'Active';
+                        document.getElementById('statusDetail').textContent = `On ${busData.route || 'Route'}`;
+                        document.getElementById('statusIndicator').className = 'status-indicator active';
+                        document.getElementById('statusText').textContent = 'Online - Trip Active';
+                        document.getElementById('tripTimerCard').style.display = 'block';
+                        
+                        if (busData.stops && busData.stops.length > 0) {
+                            stopList = busData.stops;
+                            renderStopList();
+                        }
+                        
+                        startGPSTracking();
+                        startTripTimer();
+                    }
+                    
+                    if (busData.latitude && busData.longitude) {
+                        updateMap(busData.latitude, busData.longitude);
+                        document.getElementById('currentLocation').textContent = 
+                            `Lat: ${busData.latitude.toFixed(6)}, Lng: ${busData.longitude.toFixed(6)}`;
+                        document.getElementById('locationTime').textContent = 
+                            `Last update: ${new Date(busData.timestamp || Date.now()).toLocaleTimeString()}`;
+                    }
+                }
+            });
+            
+            const notifRef = ref(database, `notifications/${assignedBusId}`);
+            onValue(notifRef, (snapshot) => {
+                const notifs = snapshot.val();
+                if (notifs) {
+                    updateDriverNotifications(notifs);
+                }
+            });
+            
+            const msgRef = ref(database, `messages/${assignedBusId}`);
+            onValue(msgRef, (snapshot) => {
+                const msgs = snapshot.val();
+                if (msgs) {
+                    updateMessages(msgs);
+                }
+            });
+            
+            getCurrentLocation();
+        }
+
+        function updateDriverUI(busData) {
+            document.getElementById('driverRoute').textContent = `🚌 Bus ${assignedBusId} — ${busData.route || 'Unknown Route'}`;
+            document.getElementById('driverRouteDetail').textContent = `📍 ${busData.students || 0} students • ${busData.eta || 'N/A'}`;
+            document.getElementById('studentCount').textContent = `👨‍🎓 ${busData.students || 0} Students`;
+            document.getElementById('stopCount').textContent = `🛑 ${busData.stops ? busData.stops.length : 0} Stops`;
+            
+            const trips = parseInt(document.getElementById('totalTrips').textContent) || 0;
+            document.getElementById('totalTrips').textContent = trips + (busData.tripActive ? 1 : 0);
+            document.getElementById('totalStudents').textContent = busData.students || 0;
+            
+            if (busData.stops && busData.stops.length > 0) {
+                stopList = busData.stops;
+                renderStopList();
+                document.getElementById('currentStop').textContent = `📍 ${stopList[0] || 'No stops'}`;
+            }
+        }
+
+        function renderStopList() {
+            const list = document.getElementById('stopList');
+            list.innerHTML = '';
+            
+            stopList.forEach((stop, index) => {
+                const li = document.createElement('li');
+                li.className = index === currentStopIndex ? 'active' : '';
+                let statusClass = 'pending';
+                let statusText = 'Pending';
+                if (completedStops.includes(index)) {
+                    statusClass = 'completed';
+                    statusText = '✓ Completed';
+                } else if (index === currentStopIndex && tripActive) {
+                    statusClass = 'current';
+                    statusText = '▶ Current';
+                }
+                li.innerHTML = `
+                    <span>${index + 1}. ${stop}</span>
+                    <span class="stop-status ${statusClass}">${statusText}</span>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        // ==================== GPS LOCATION FUNCTIONS ====================
+        
+        // Get current location using device GPS
+        function getCurrentLocation() {
+            if (!navigator.geolocation) {
+                showToast('Error', 'Geolocation is not supported by your browser', 'error');
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude, accuracy } = position.coords;
+                    currentPosition = { latitude, longitude, accuracy };
+                    
+                    document.getElementById('currentLocation').textContent = 
+                        `Lat: ${latitude.toFixed(6)}, Lng: ${longitude.toFixed(6)}`;
+                    document.getElementById('gpsAccuracy').textContent = 
+                        `Accuracy: ${Math.round(accuracy || 0)}m`;
+                    document.getElementById('locationTime').textContent = 
+                        `Last update: ${new Date().toLocaleTimeString()}`;
+                    
+                    updateMap(latitude, longitude);
+                    
+                    if (tripActive && assignedBusId) {
+                        update(ref(database, `buses/${assignedBusId}`), {
+                            latitude,
+                            longitude,
+                            accuracy: Math.round(accuracy || 0),
+                            timestamp: Date.now()
+                        });
+                    }
+                },
+              (error) => {
+    console.error('Geolocation error:', error);
+    // No toast notification - just log to console
+    if (tripActive && assignedBusData && assignedBusData.latitude) {
+        updateMap(assignedBusData.latitude, assignedBusData.longitude);
+    }
+},
+                { 
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        // Start continuous GPS tracking when trip is active
+        function startGPSTracking() {
+            if (!navigator.geolocation) {
+                showToast('Error', 'Geolocation not supported', 'error');
+                return;
+            }
+
+            getCurrentLocation();
+
+            if (watchId) {
+                navigator.geolocation.clearWatch(watchId);
+            }
+
+            watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    const { latitude, longitude, speed, accuracy } = position.coords;
+                    currentPosition = { latitude, longitude, accuracy, speed };
+                    
+                    document.getElementById('currentLocation').textContent = 
+                        `Lat: ${latitude.toFixed(6)}, Lng: ${longitude.toFixed(6)}`;
+                    document.getElementById('gpsAccuracy').textContent = 
+                        `Accuracy: ${Math.round(accuracy || 0)}m`;
+                    document.getElementById('locationTime').textContent = 
+                        `Last update: ${new Date().toLocaleTimeString()}`;
+                    
+                    updateMap(latitude, longitude);
+                    
+                    if (tripActive && assignedBusId) {
+                        update(ref(database, `buses/${assignedBusId}`), {
+                            latitude,
+                            longitude,
+                            speed: Math.round((speed || 0) * 3.6),
+                            accuracy: Math.round(accuracy || 0),
+                            timestamp: Date.now()
+                        });
+                    }
+                },
+                (error) => {
+                    console.error('Watch error:', error);
+                },
+                { 
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        // Update map with coordinates
+        function updateMap(latitude, longitude) {
+            const mapFrame = document.getElementById('driverMap');
+            mapFrame.src = 
+                `https://www.openstreetmap.org/export/embed.html?bbox=${longitude-0.005},${latitude-0.005},${longitude+0.005},${latitude+0.005}&layer=mapnik&marker=${latitude},${longitude}`;
+        }
+
+        // Manual location update
+        window.getCurrentLocation = function() {
+            getCurrentLocation();
+            showToast('📍 Location', 'Fetching your current location...', 'warning');
+        };
+
+        // ==================== MESSAGING SYSTEM ====================
+        
+        function loadMessages() {
+            const msgRef = ref(database, `messages/${assignedBusId}`);
+            get(msgRef).then((snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    updateMessages(data);
+                }
+            });
+        }
+
+        function updateMessages(messages) {
+            const container = document.getElementById('messageList');
+            const msgArray = Object.entries(messages)
+                .sort((a, b) => b[1].timestamp - a[1].timestamp);
+            
+            allMessages = msgArray.map(([key, value]) => ({ ...value, msgId: key }));
+            
+            const total = allMessages.length;
+            const unread = allMessages.filter(m => !m.read && m.sender !== 'driver').length;
+            const fromParents = allMessages.filter(m => m.sender === 'parent').length;
+            
+            document.getElementById('totalMessages').textContent = total;
+            document.getElementById('unreadMessages').textContent = unread;
+            document.getElementById('parentMessages').textContent = fromParents;
+            
+            if (msgArray.length === 0) {
+                container.innerHTML = '<p style="color:#6b7280;font-size:0.9rem;text-align:center;padding:20px;">No messages yet</p>';
+                return;
+            }
+            
+            const displayMsgs = msgArray.slice(0, 30);
+            container.innerHTML = displayMsgs.map(([key, msg]) => {
+                const isUnread = !msg.read && msg.sender !== 'driver';
+                const isFromParent = msg.sender === 'parent';
+                const senderName = msg.senderName || (isFromParent ? 'Parent' : 'You');
+                return `
+                    <div class="message-item ${isUnread ? 'unread' : ''}" id="msg_${key}">
+                        <span class="msg-icon">${isFromParent ? '👤' : '🚗'}</span>
+                        <div class="msg-content">
+                            <div class="msg-text">${msg.message}</div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+                                <span class="msg-sender">${senderName}</span>
+                                <span class="msg-time">${new Date(msg.timestamp).toLocaleString()}</span>
+                                ${isFromParent ? `<span style="font-size:0.7rem;background:#dbeafe;padding:1px 6px;border-radius:4px;">Parent</span>` : ''}
+                                ${msg.status === 'emergency' ? '<span style="color:#ef4444;font-weight:700;">🚨</span>' : ''}
+                            </div>
+                        </div>
+                        <div class="msg-actions">
+                            ${isUnread ? `<button class="btn btn-primary" onclick="markMessageRead('${key}')" style="padding:2px 8px;font-size:0.65rem;">Read</button>` : ''}
+                            <button class="btn btn-danger" onclick="deleteMessage('${key}')" style="padding:2px 8px;font-size:0.65rem;">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            container.scrollTop = 0;
+        }
+
+        window.sendMessage = function() {
+            const message = document.getElementById('messageInput').value.trim();
+            const target = document.getElementById('sendToParent').value;
+            if (!message) {
+                showToast('⚠️ Warning', 'Please enter a message', 'warning');
+                return;
+            }
+            const msgData = {
+                message: message,
+                timestamp: Date.now(),
+                sender: 'driver',
+                senderName: currentUserData.name || 'Driver',
+                busId: assignedBusId,
+                read: false,
+                status: 'normal'
+            };
+            if (target === 'all') {
+                const msgRef = ref(database, `messages/${assignedBusId}`);
+                push(msgRef, msgData);
+                allParents.forEach(parent => {
+                    const parentMsgRef = ref(database, `messages/${assignedBusId}/parents/${parent.uid}`);
+                    push(parentMsgRef, { ...msgData, parentId: parent.uid });
+                });
+            } else {
+                const msgRef = ref(database, `messages/${assignedBusId}/parents/${target}`);
+                push(msgRef, { ...msgData, parentId: target });
+                const mainMsgRef = ref(database, `messages/${assignedBusId}`);
+                push(mainMsgRef, msgData);
+            }
+            document.getElementById('messageInput').value = '';
+            showToast('✅ Message Sent', 'Message sent successfully!', 'success');
+            loadMessages();
+        };
+
+        window.quickReply = function(message) {
+            document.getElementById('messageInput').value = message;
+            window.sendMessage();
+        };
+
+        window.markMessageRead = function(msgId) {
+            update(ref(database, `messages/${assignedBusId}/${msgId}`), { read: true });
+            loadMessages();
+        };
+
+        window.markAllMessagesRead = function() {
+            const unreadMsgs = allMessages.filter(m => !m.read && m.sender !== 'driver');
+            if (unreadMsgs.length === 0) {
+                showToast('ℹ️ Info', 'No unread messages to mark', 'warning');
+                return;
+            }
+            unreadMsgs.forEach(msg => {
+                update(ref(database, `messages/${assignedBusId}/${msg.msgId}`), { read: true });
+            });
+            showToast('✅ All Read', `${unreadMsgs.length} messages marked as read!`, 'success');
+            setTimeout(() => loadMessages(), 500);
+        };
+
+        window.deleteMessage = async function(msgId) {
+            if (!confirm('Delete this message?')) return;
+            await remove(ref(database, `messages/${assignedBusId}/${msgId}`));
+            showToast('✅ Deleted', 'Message deleted successfully!', 'success');
+            loadMessages();
+        };
+
+        window.clearAllMessages = async function() {
+            if (!confirm('⚠️ Delete all messages? This cannot be undone.')) return;
+            await set(ref(database, `messages/${assignedBusId}`), null);
+            showToast('✅ Cleared', 'All messages cleared!', 'success');
+            loadMessages();
+        };
+
+        function autoExpireMessages() {
+            const cutoffTime = Date.now() - NOTIFICATION_EXPIRY;
+            const msgRef = ref(database, `messages/${assignedBusId}`);
+            get(msgRef).then((snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+                const updates = {};
+                Object.entries(data).forEach(([key, value]) => {
+                    if (value.timestamp && value.timestamp < cutoffTime) {
+                        updates[key] = null;
+                    }
+                });
+                if (Object.keys(updates).length > 0) {
+                    update(msgRef, updates);
+                }
+            });
+        }
+
+        // ==================== LOGOUT ====================
+        window.handleLogout = async function() {
+            try {
+                if (watchId) navigator.geolocation.clearWatch(watchId);
+                if (tripTimerInterval) clearInterval(tripTimerInterval);
+                await signOut(auth);
+                window.location.href = 'index.html';
+            } catch (error) {
+                showToast('Error', 'Error logging out: ' + error.message, 'error');
+            }
+        };
+
+        // ==================== TRIP MANAGEMENT ====================
+        window.startTrip = function() {
+            if (tripActive || !assignedBusId || !assignedBusData) return;
+            tripActive = true;
+            tripStartTime = Date.now();
+            elapsedSeconds = 0;
+            currentStopIndex = 0;
+            completedStops = [];
+            document.getElementById('startTripBtn').disabled = true;
+            document.getElementById('endTripBtn').disabled = false;
+            document.getElementById('statusEmoji').textContent = '🟢';
+            document.getElementById('statusTextDriver').textContent = 'Active';
+            document.getElementById('statusDetail').textContent = `On ${assignedBusData.route || 'Route'}`;
+            document.getElementById('statusIndicator').className = 'status-indicator active';
+            document.getElementById('statusText').textContent = 'Online - Trip Active';
+            document.getElementById('tripTimerCard').style.display = 'block';
+            document.getElementById('tripStatus').textContent = '▶️ In Progress';
+            update(ref(database, `buses/${assignedBusId}`), {
+                status: 'on-time',
+                tripActive: true,
+                startTime: Date.now(),
+                driver: currentUserData.name,
+                driverId: currentUser.uid,
+                currentStop: stopList[0] || 'Started',
+                stopIndex: 0
+            });
+            const notifRef = ref(database, `notifications/${assignedBusId}`);
+            push(notifRef, {
+                message: `🚌 Trip started on ${assignedBusData.route || 'Route'}`,
+                icon: '🚌',
+                timestamp: Date.now(),
+                status: 'info'
+            });
+            renderStopList();
+            startGPSTracking();
+            startTripTimer();
+            showToast('✅ Trip Started', 'Trip started successfully!', 'success');
+        };
+
+        window.endTrip = function() {
+            if (!tripActive || !assignedBusId) return;
+            tripActive = false;
+            document.getElementById('startTripBtn').disabled = false;
+            document.getElementById('endTripBtn').disabled = true;
+            document.getElementById('statusEmoji').textContent = '🔴';
+            document.getElementById('statusTextDriver').textContent = 'Inactive';
+            document.getElementById('statusDetail').textContent = 'Trip Ended';
+            document.getElementById('statusIndicator').className = 'status-indicator inactive';
+            document.getElementById('statusText').textContent = 'Offline';
+            document.getElementById('tripTimerCard').style.display = 'none';
+            document.getElementById('tripStatus').textContent = '⏹️ Completed';
+            if (tripTimerInterval) clearInterval(tripTimerInterval);
+            if (watchId) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+            update(ref(database, `buses/${assignedBusId}`), {
+                status: 'inactive',
+                tripActive: false,
+                endTime: Date.now(),
+                completedStops: completedStops,
+                totalTripTime: elapsedSeconds
+            });
+            const notifRef = ref(database, `notifications/${assignedBusId}`);
+            push(notifRef, {
+                message: `🏁 Trip completed successfully!`,
+                icon: '🏁',
+                timestamp: Date.now(),
+                status: 'info'
+            });
+            showToast('✅ Trip Ended', 'Trip ended successfully!', 'success');
+        };
+
+        // ==================== TRIP TIMER ====================
+        function startTripTimer() {
+            if (tripTimerInterval) clearInterval(tripTimerInterval);
+            tripTimerInterval = setInterval(() => {
+                elapsedSeconds++;
+                const hours = Math.floor(elapsedSeconds / 3600);
+                const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+                const seconds = elapsedSeconds % 60;
+                document.getElementById('tripTimer').textContent = 
+                    `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                const progress = Math.min((elapsedSeconds / 1800) * 100, 100);
+                document.getElementById('tripProgress').style.width = `${progress}%`;
+                const distance = (elapsedSeconds * 0.01).toFixed(1);
+                document.getElementById('tripDistance').textContent = `${distance} km`;
+                document.getElementById('tripStartTime').textContent = new Date(tripStartTime).toLocaleTimeString();
+            }, 1000);
+        }
+
+        // ==================== STOP MANAGEMENT ====================
+        window.markStopComplete = function() {
+            if (!tripActive || !stopList.length) {
+                showToast('Warning', 'No active trip or stops', 'warning');
+                return;
+            }
+            if (currentStopIndex >= stopList.length) {
+                showToast('Success', 'All stops completed!', 'success');
+                return;
+            }
+            if (!completedStops.includes(currentStopIndex)) {
+                completedStops.push(currentStopIndex);
+                update(ref(database, `buses/${assignedBusId}`), {
+                    completedStops: completedStops,
+                    currentStop: currentStopIndex + 1 < stopList.length ? stopList[currentStopIndex + 1] : 'Completed'
+                });
+                const notifRef = ref(database, `notifications/${assignedBusId}`);
+                push(notifRef, {
+                    message: `✅ Reached stop: ${stopList[currentStopIndex]}`,
+                    icon: '📍',
+                    timestamp: Date.now(),
+                    status: 'info'
+                });
+                renderStopList();
+                showToast('✅ Stop Complete', `Stop ${currentStopIndex + 1} completed!`, 'success');
+                setTimeout(() => {
+                    if (currentStopIndex < stopList.length - 1) {
+                        moveToNextStop();
+                    } else {
+                        showToast('🎉 Complete', 'All stops completed! End your trip.', 'success');
+                    }
+                }, 2000);
+            }
+        };
+
+        window.moveToNextStop = function() {
+            if (!tripActive || !stopList.length) {
+                showToast('Warning', 'No active trip or stops', 'warning');
+                return;
+            }
+            if (currentStopIndex < stopList.length - 1) {
+                currentStopIndex++;
+                document.getElementById('currentStop').textContent = `📍 ${stopList[currentStopIndex]}`;
+                update(ref(database, `buses/${assignedBusId}`), {
+                    stopIndex: currentStopIndex,
+                    currentStop: stopList[currentStopIndex]
+                });
+                const notifRef = ref(database, `notifications/${assignedBusId}`);
+                push(notifRef, {
+                    message: `▶️ Moving to: ${stopList[currentStopIndex]}`,
+                    icon: '🚌',
+                    timestamp: Date.now(),
+                    status: 'info'
+                });
+                renderStopList();
+                showToast('▶️ Moving', `Moving to stop ${currentStopIndex + 1}: ${stopList[currentStopIndex]}`, 'success');
+            } else {
+                showToast('Info', 'Already at the last stop!', 'info');
+            }
+        };
+
+        // ==================== ALERTS ====================
+        window.sendAlert = function(status) {
+            if (!assignedBusId) return;
+            const messages = {
+                'on-time': '✅ Bus is on time',
+                'delayed': '⚠️ Bus is delayed',
+                'arriving': '🔔 Bus arriving soon',
+                'emergency': '🚨 EMERGENCY - Immediate attention required!'
+            };
+            const icons = {
+                'on-time': '✅',
+                'delayed': '⚠️',
+                'arriving': '🔔',
+                'emergency': '🚨'
+            };
+            update(ref(database, `buses/${assignedBusId}`), { status });
+            const notifRef = ref(database, `notifications/${assignedBusId}`);
+            push(notifRef, {
+                message: messages[status] || status,
+                icon: icons[status] || '🔔',
+                timestamp: Date.now(),
+                status: status
+            });
+            const msgRef = ref(database, `messages/${assignedBusId}`);
+            push(msgRef, {
+                message: messages[status] || status,
+                timestamp: Date.now(),
+                sender: 'driver',
+                senderName: currentUserData.name || 'Driver',
+                busId: assignedBusId,
+                read: false,
+                status: status
+            });
+            showToast('Alert Sent', messages[status], status === 'emergency' ? 'error' : 'success');
+        };
+
+        // ==================== NOTIFICATIONS ====================
+        function loadNotifications() {
+            const notifRef = ref(database, `notifications/${assignedBusId}`);
+            get(notifRef).then((snapshot) => {
+                const notifs = snapshot.val();
+                if (notifs) updateDriverNotifications(notifs);
+            });
+        }
+
+        function updateDriverNotifications(notifs) {
+            const container = document.getElementById('driverNotifications');
+            const notifArray = Object.entries(notifs)
+                .sort((a, b) => b[1].timestamp - a[1].timestamp)
+                .slice(0, 20);
+            if (notifArray.length === 0) {
+                container.innerHTML = '<p style="color:#6b7280;font-size:0.9rem;">No notifications</p>';
+                return;
+            }
+            container.innerHTML = notifArray.map(([key, n]) => `
+                <div style="padding:10px 0;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;font-size:0.9rem;">
+                    <div>
+                        <span style="font-size:1.2rem;margin-right:8px;">${n.icon || '🔔'}</span>
+                        <span>${n.message}</span>
+                    </div>
+                    <span style="color:#6b7280;font-size:0.8rem;">${new Date(n.timestamp).toLocaleTimeString()}</span>
+                </div>
+            `).join('');
+        }
+
+        function autoExpireNotifications() {
+            const cutoffTime = Date.now() - NOTIFICATION_EXPIRY;
+            const notifRef = ref(database, `notifications/${assignedBusId}`);
+            get(notifRef).then((snapshot) => {
+                const data = snapshot.val();
+                if (!data) return;
+                const updates = {};
+                Object.entries(data).forEach(([key, value]) => {
+                    if (value.timestamp && value.timestamp < cutoffTime) updates[key] = null;
+                });
+                if (Object.keys(updates).length > 0) update(notifRef, updates);
+            });
+        }
+
+        window.clearAllNotifications = async function() {
+            if (!confirm('⚠️ Clear all notifications?')) return;
+            await set(ref(database, `notifications/${assignedBusId}`), null);
+            showToast('✅ Cleared', 'All notifications cleared!', 'success');
+            document.getElementById('driverNotifications').innerHTML = '<p style="color:#6b7280;font-size:0.9rem;">No notifications</p>';
+        };
+
+        console.log('Driver App ready');
+    </script>
+</body>
+</html>
